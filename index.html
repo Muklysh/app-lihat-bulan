@@ -1,0 +1,3009 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#060913">
+    <title>Fase Bulan &amp; Rasi Bintang AR</title>
+    <style>
+        /* ==========================================================================
+           1. VARIABEL TEMA & RESET DASAR (UTF-8 BERSIH, KONTRAST TINGGI)
+           ========================================================================== */
+        :root {
+            --bg-main: #060913;
+            --bg-card: #0D1426;
+            --bg-card-alt: #131D36;
+            --border-subtle: rgba(255, 255, 255, 0.12);
+            --border-gold: rgba(251, 191, 36, 0.45);
+            --text-primary: #F8FAFC;
+            --text-secondary: #CBD5E1;
+            --text-muted: #94A3B8;
+            --gold: #FBBF24;
+            --gold-soft: rgba(251, 191, 36, 0.16);
+            --sky: #38BDF8;
+            --sky-soft: rgba(56, 189, 248, 0.16);
+            --emerald: #34D399;
+            --emerald-soft: rgba(52, 211, 153, 0.16);
+            --rose: #FB7185;
+            --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            min-height: 100%;
+            background-color: var(--bg-main);
+            color: var(--text-primary);
+            font-family: var(--font-sans);
+            overflow-x: hidden;
+            line-height: 1.45;
+        }
+
+        /* Latar bintang statis halus */
+        #bgStarsCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .app-shell {
+            position: relative;
+            z-index: 1;
+            max-width: 540px;
+            margin: 0 auto;
+            padding: 12px 14px 96px 14px;
+        }
+
+        /* ==========================================================================
+           2. HEADER APLIKASI
+           ========================================================================== */
+        .app-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 14px;
+            margin-bottom: 12px;
+            background: rgba(13, 20, 38, 0.9);
+            border: 1px solid var(--border-subtle);
+            border-radius: 18px;
+        }
+
+        .brand-wrap {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .brand-logo {
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            background: var(--gold-soft);
+            border: 1px solid var(--border-gold);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            color: var(--gold);
+        }
+
+        .brand-title {
+            font-size: 15px;
+            font-weight: 800;
+            color: var(--text-primary);
+            letter-spacing: -0.01em;
+        }
+
+        .brand-sub {
+            font-size: 11px;
+            color: var(--text-muted);
+            cursor: pointer;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .btn-today-top {
+            padding: 8px 13px;
+            border-radius: 999px;
+            border: 1px solid var(--border-gold);
+            background: var(--gold-soft);
+            color: #FDE68A;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .btn-today-top:active {
+            transform: scale(0.96);
+        }
+
+        /* ==========================================================================
+           3. PANEL TAB & KOMPONEN KARTU UMUM
+           ========================================================================== */
+        .tab-panel {
+            display: none;
+        }
+
+        .tab-panel.active {
+            display: block;
+            animation: fadeInTab 0.2s ease-out;
+        }
+
+        @keyframes fadeInTab {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 20px;
+            padding: 14px;
+            margin-bottom: 12px;
+        }
+
+        .section-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .section-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .section-note {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        /* ==========================================================================
+           4. TAB 1: FASE BULAN
+           ========================================================================== */
+        .date-bar {
+            display: grid;
+            grid-template-columns: auto 1fr auto;
+            gap: 8px;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .btn-nav-day {
+            height: 44px;
+            padding: 0 14px;
+            border-radius: 14px;
+            border: 1px solid var(--border-subtle);
+            background: var(--bg-card);
+            color: var(--text-primary);
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .btn-nav-day:active {
+            background: var(--bg-card-alt);
+        }
+
+        .date-picker-wrap {
+            position: relative;
+            height: 44px;
+            border-radius: 14px;
+            border: 1px solid var(--border-subtle);
+            background: var(--bg-card);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 10px;
+        }
+
+        .date-display-text {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-primary);
+            pointer-events: none;
+            text-align: center;
+        }
+
+        #dateInput {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .moon-hero {
+            text-align: center;
+            background: radial-gradient(circle at 50% 32%, #162344 0%, #0D1426 75%);
+        }
+
+        .moon-canvas-box {
+            position: relative;
+            width: 224px;
+            height: 224px;
+            margin: 4px auto 8px auto;
+            touch-action: pan-y;
+            cursor: grab;
+        }
+
+        #moonCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            border-radius: 50%;
+            box-shadow: 0 0 36px rgba(251, 191, 36, 0.16);
+        }
+
+        .swipe-hint {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-bottom: 10px;
+        }
+
+        .pill-row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 6px;
+            margin-bottom: 10px;
+        }
+
+        .pill-badge {
+            padding: 5px 11px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+        }
+
+        .pill-zodiac {
+            background: var(--sky-soft);
+            border-color: rgba(56, 189, 248, 0.4);
+            color: #BAE6FD;
+            cursor: pointer;
+        }
+
+        .phase-name-main {
+            font-size: 24px;
+            font-weight: 800;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+
+        .phase-desc-main {
+            font-size: 13px;
+            color: var(--text-secondary);
+            max-width: 380px;
+            margin: 0 auto 10px auto;
+        }
+
+        .live-sky-pill {
+            display: inline-block;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: var(--sky);
+            background: var(--sky-soft);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            padding: 6px 12px;
+            border-radius: 999px;
+        }
+
+        /* Grid 3 metrik bulan */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .metric-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 16px;
+            padding: 12px 10px;
+            text-align: center;
+        }
+
+        .metric-label {
+            display: block;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+            font-weight: 700;
+        }
+
+        .metric-val {
+            font-family: var(--font-mono);
+            font-size: 15px;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+
+        .illum-track {
+            width: 100%;
+            height: 5px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.1);
+            margin-top: 6px;
+            overflow: hidden;
+        }
+
+        .illum-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #F59E0B, #FDE68A);
+            border-radius: 999px;
+        }
+
+        /* 4 Fase Utama Berikutnya */
+        .next-phases-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+
+        .next-phase-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            border-radius: 14px;
+            background: var(--bg-card-alt);
+            border: 1px solid var(--border-subtle);
+            cursor: pointer;
+            text-align: left;
+            color: var(--text-primary);
+        }
+
+        .next-phase-item:active {
+            transform: scale(0.98);
+        }
+
+        .next-phase-title {
+            font-size: 12px;
+            font-weight: 700;
+            display: block;
+        }
+
+        .next-phase-date {
+            font-size: 11px;
+            color: var(--gold);
+            font-family: var(--font-mono);
+        }
+
+        /* Kalender Bulanan */
+        .cal-nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .btn-cal-arrow {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            border: 1px solid var(--border-subtle);
+            background: var(--bg-card-alt);
+            color: var(--text-primary);
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .cal-month-title {
+            font-size: 14px;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+
+        .cal-weekdays, .cal-days-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 4px;
+        }
+
+        .cal-weekdays {
+            margin-bottom: 6px;
+            text-align: center;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-muted);
+        }
+
+        .cal-cell {
+            aspect-ratio: 1 / 1.15;
+            border-radius: 12px;
+            border: 1px solid transparent;
+            background: rgba(255, 255, 255, 0.03);
+            color: var(--text-primary);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            cursor: pointer;
+            padding: 2px;
+        }
+
+        .cal-cell.empty {
+            background: transparent;
+            cursor: default;
+        }
+
+        .cal-cell.today {
+            border-color: rgba(56, 189, 248, 0.6);
+        }
+
+        .cal-cell.selected {
+            background: var(--gold-soft);
+            border-color: var(--gold);
+        }
+
+        .cal-day-num {
+            font-size: 11px;
+            font-weight: 700;
+            line-height: 1;
+        }
+
+        /* ==========================================================================
+           5. TAB 2: RASI BINTANG
+           ========================================================================== */
+        .filter-row {
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+            margin-bottom: 10px;
+        }
+
+        .btn-filter {
+            padding: 8px 13px;
+            border-radius: 999px;
+            border: 1px solid var(--border-subtle);
+            background: var(--bg-card);
+            color: var(--text-secondary);
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+
+        .btn-filter.active {
+            background: var(--gold-soft);
+            border-color: var(--gold);
+            color: #FDE68A;
+        }
+
+        .const-card {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .const-top {
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+        }
+
+        .const-svg-box {
+            width: 84px;
+            height: 84px;
+            border-radius: 16px;
+            background: #070C1A;
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .const-meta {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .const-title-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-bottom: 2px;
+        }
+
+        .const-latin {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+
+        .vis-badge {
+            font-size: 10px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 999px;
+        }
+
+        .vis-tonight {
+            background: var(--emerald-soft);
+            color: #6EE7B7;
+            border: 1px solid rgba(52, 211, 153, 0.35);
+        }
+
+        .vis-dawn {
+            background: var(--sky-soft);
+            color: #7DD3FC;
+            border: 1px solid rgba(56, 189, 248, 0.35);
+        }
+
+        .vis-low {
+            background: rgba(148, 163, 184, 0.14);
+            color: #CBD5E1;
+            border: 1px solid rgba(148, 163, 184, 0.25);
+        }
+
+        .const-indo {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--gold);
+            margin-bottom: 4px;
+        }
+
+        .const-desc {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .const-info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            padding: 10px;
+            border-radius: 14px;
+            background: var(--bg-card-alt);
+        }
+
+        .info-lbl {
+            display: block;
+            font-size: 10px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            font-weight: 700;
+            margin-bottom: 2px;
+        }
+
+        .info-val {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .info-sub {
+            display: block;
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .btn-ar-open {
+            width: 100%;
+            height: 42px;
+            border-radius: 13px;
+            border: 1px solid rgba(56, 189, 248, 0.45);
+            background: linear-gradient(135deg, rgba(14, 116, 144, 0.45), rgba(30, 64, 175, 0.45));
+            color: #E0F2FE;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .btn-ar-open:active {
+            transform: scale(0.98);
+        }
+
+        /* ==========================================================================
+           6. TAB 3: AR LANGIT 360 DERAJAT
+           ========================================================================== */
+        .ar-viewport {
+            position: relative;
+            width: 100%;
+            height: 70vh;
+            min-height: 480px;
+            border-radius: 22px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            background: #030612;
+            user-select: none;
+        }
+
+        #arVideo {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: none;
+            z-index: 1;
+        }
+
+        #arSkyBg {
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at 50% 25%, #0F1E3D 0%, #050914 70%, #02040A 100%);
+            z-index: 1;
+        }
+
+        #arCanvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            touch-action: none;
+            cursor: grab;
+        }
+
+        .ar-hud-top {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            z-index: 4;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            pointer-events: none;
+        }
+
+        .ar-top-row {
+            display: flex;
+            gap: 6px;
+            pointer-events: auto;
+        }
+
+        .ar-select-wrap {
+            flex: 1;
+            height: 40px;
+            border-radius: 12px;
+            background: rgba(9, 15, 34, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 0 10px;
+            display: flex;
+            align-items: center;
+            min-width: 0;
+        }
+
+        .ar-select {
+            width: 100%;
+            background: transparent;
+            border: none;
+            color: #FFFFFF;
+            font-size: 12px;
+            font-weight: 700;
+            outline: none;
+        }
+
+        .ar-select option {
+            background: #090F22;
+            color: #FFFFFF;
+        }
+
+        .btn-ar-sensor {
+            height: 40px;
+            padding: 0 11px;
+            border-radius: 12px;
+            border: 1px solid rgba(147, 197, 253, 0.5);
+            background: linear-gradient(135deg, #2563EB, #1D4ED8);
+            color: #FFFFFF;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .btn-ar-sensor.active {
+            background: linear-gradient(135deg, #059669, #047857);
+            border-color: rgba(110, 231, 183, 0.6);
+        }
+
+        .ar-diag-box {
+            pointer-events: auto;
+            background: rgba(5, 9, 20, 0.86);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 12px;
+            padding: 6px 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+
+        .ar-status-line {
+            font-size: 10px;
+            font-weight: 700;
+            color: #FDE68A;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .dot-ind {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #FBBF24;
+            flex-shrink: 0;
+        }
+
+        .dot-ind.live {
+            background: #34D399;
+        }
+
+        .dot-ind.warn {
+            background: #FB7185;
+        }
+
+        .ar-angle-line {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            color: var(--sky);
+            margin-top: 1px;
+        }
+
+        .ar-mini-btns {
+            display: flex;
+            gap: 5px;
+            flex-shrink: 0;
+        }
+
+        .btn-hud-mini {
+            padding: 5px 8px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.1);
+            color: #FFFFFF;
+            font-size: 10px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .btn-hud-mini.gold {
+            background: rgba(251, 191, 36, 0.22);
+            border-color: rgba(251, 191, 36, 0.5);
+            color: #FDE68A;
+        }
+
+        /* Bidikan tengah AR */
+        .ar-reticle {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 54px;
+            height: 54px;
+            transform: translate(-50%, -50%);
+            border: 1.5px solid rgba(255, 255, 255, 0.38);
+            border-radius: 50%;
+            z-index: 3;
+            pointer-events: none;
+        }
+
+        .ar-reticle::before, .ar-reticle::after {
+            content: "";
+            position: absolute;
+            background: rgba(255, 255, 255, 0.5);
+        }
+
+        .ar-reticle::before {
+            top: 50%;
+            left: -6px;
+            right: -6px;
+            height: 1px;
+        }
+
+        .ar-reticle::after {
+            left: 50%;
+            top: -6px;
+            bottom: -6px;
+            width: 1px;
+        }
+
+        .ar-hud-bottom {
+            position: absolute;
+            left: 10px;
+            right: 10px;
+            bottom: 10px;
+            z-index: 4;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .ar-target-bar {
+            background: rgba(9, 15, 34, 0.92);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 14px;
+            padding: 9px 11px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .ar-target-title {
+            font-size: 13px;
+            font-weight: 800;
+            color: var(--gold);
+        }
+
+        .ar-target-pos {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: var(--sky);
+            margin-left: 6px;
+        }
+
+        .ar-target-hint {
+            font-size: 11px;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        .btn-snap-target {
+            padding: 8px 11px;
+            border-radius: 10px;
+            border: 1px solid var(--border-gold);
+            background: var(--gold-soft);
+            color: #FDE68A;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .ar-time-bar {
+            background: rgba(9, 15, 34, 0.92);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 14px;
+            padding: 8px 11px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .time-readout {
+            min-width: 84px;
+        }
+
+        .time-mode-lbl {
+            display: block;
+            font-size: 9px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            font-weight: 700;
+        }
+
+        .time-val-lbl {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--sky);
+        }
+
+        #nightSlider {
+            flex: 1;
+            accent-color: var(--gold);
+            height: 6px;
+            min-width: 60px;
+            cursor: pointer;
+        }
+
+        .ar-tip-note {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 8px;
+            text-align: center;
+        }
+
+        /* Panel Modal Kalibrasi Arah (di atas layar AR dengan z-index tinggi) */
+        .calib-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            background: rgba(3, 6, 18, 0.78);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            pointer-events: auto;
+        }
+
+        .calib-overlay.open {
+            display: flex;
+        }
+
+        .calib-modal {
+            width: 100%;
+            max-width: 380px;
+            background: #0D1426;
+            border: 1px solid rgba(251, 191, 36, 0.45);
+            border-radius: 20px;
+            padding: 16px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+        }
+
+        .calib-title-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .calib-title {
+            font-size: 15px;
+            font-weight: 800;
+            color: var(--gold);
+        }
+
+        .calib-close-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 10px;
+            border: 1px solid var(--border-subtle);
+            background: rgba(255, 255, 255, 0.08);
+            color: #FFFFFF;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .calib-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            margin-bottom: 12px;
+        }
+
+        .calib-stat-box {
+            background: var(--bg-card-alt);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 8px 6px;
+            text-align: center;
+        }
+
+        .calib-stat-lbl {
+            display: block;
+            font-size: 9px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            font-weight: 700;
+        }
+
+        .calib-stat-val {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--sky);
+        }
+
+        .calib-btn-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .btn-calib-action {
+            padding: 11px 10px;
+            border-radius: 12px;
+            border: 1px solid var(--border-subtle);
+            background: rgba(255, 255, 255, 0.06);
+            color: #F8FAFC;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .btn-calib-action:active {
+            transform: scale(0.97);
+        }
+
+        .btn-calib-primary {
+            grid-column: 1 / -1;
+            background: var(--gold-soft);
+            border-color: var(--border-gold);
+            color: #FDE68A;
+        }
+
+        .btn-calib-flip {
+            background: var(--sky-soft);
+            border-color: rgba(56, 189, 248, 0.45);
+            color: #BAE6FD;
+        }
+
+        .btn-calib-reset {
+            background: rgba(251, 113, 133, 0.14);
+            border-color: rgba(251, 113, 133, 0.4);
+            color: #FECDD3;
+        }
+
+        /* ==========================================================================
+           7. NAVIGASI TAB BAWAH (3 TAB RESPONSIF ANDROID)
+           ========================================================================== */
+        .bottom-nav {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 20;
+            background: rgba(8, 13, 27, 0.96);
+            border-top: 1px solid var(--border-subtle);
+            padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+        }
+
+        .bottom-nav-inner {
+            max-width: 540px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .nav-tab-btn {
+            height: 52px;
+            border-radius: 14px;
+            border: 1px solid transparent;
+            background: transparent;
+            color: var(--text-muted);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .nav-tab-btn.active {
+            background: var(--gold-soft);
+            border-color: var(--border-gold);
+            color: #FDE68A;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="bgStarsCanvas"></canvas>
+
+    <div class="app-shell">
+        <!-- HEADER UTAMA -->
+        <header class="app-header">
+            <div class="brand-wrap">
+                <div class="brand-logo" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                </div>
+                <div style="min-width: 0;">
+                    <div class="brand-title">Fase Bulan &amp; Rasi AR</div>
+                    <div class="brand-sub" id="locationLabel" onclick="requestUserLocation()">
+                        Lokasi: Jakarta (-6.16 LS, 106.85 BT) - Ketuk GPS
+                    </div>
+                </div>
+            </div>
+            <button type="button" class="btn-today-top" onclick="goToToday()">Hari Ini</button>
+        </header>
+
+        <!-- =======================================================================
+             TAB 1: FASE BULAN HARIAN
+             ======================================================================= -->
+        <main id="panel-moon" class="tab-panel active">
+            <!-- Navigasi Tanggal -->
+            <div class="date-bar">
+                <button type="button" class="btn-nav-day" onclick="shiftDate(-1)">&larr; Kemarin</button>
+                <div class="date-picker-wrap">
+                    <span class="date-display-text" id="selectedDateText">Senin, 14 Desember 2026</span>
+                    <input type="date" id="dateInput" aria-label="Pilih tanggal pengamatan">
+                </div>
+                <button type="button" class="btn-nav-day" onclick="shiftDate(1)">Besok &rarr;</button>
+            </div>
+
+            <!-- Kartu Utama Visual Bulan -->
+            <section class="card moon-hero">
+                <div class="moon-canvas-box" id="moonSwipeZone">
+                    <canvas id="moonCanvas"></canvas>
+                </div>
+                <div class="swipe-hint">Geser bulan ke kiri atau kanan untuk ganti hari</div>
+
+                <div class="pill-row">
+                    <span class="pill-badge" id="phaseCycleBadge">Fase Membesar</span>
+                    <button type="button" class="pill-badge pill-zodiac" id="moonZodiacBadge" onclick="jumpToMoonInAR()">
+                        Di Rasi Aquarius (Lihat di AR)
+                    </button>
+                </div>
+
+                <h1 class="phase-name-main" id="phaseTitle">Cembung Awal</h1>
+                <p class="phase-desc-main" id="phaseDesc">
+                    Permukaan bulan tampak lebih dari separuh bercahaya dan terus membesar menuju purnama.
+                </p>
+                <div class="live-sky-pill" id="moonLiveSkyStatus">
+                    Posisi Bulan Sekarang: Memuat...
+                </div>
+            </section>
+
+            <!-- Metrik Iluminasi, Usia Bulan & Jarak -->
+            <section class="metrics-grid">
+                <div class="metric-card">
+                    <span class="metric-label">Iluminasi</span>
+                    <span class="metric-val" id="statIllum">74.2%</span>
+                    <div class="illum-track">
+                        <div class="illum-fill" id="statIllumBar" style="width: 74.2%;"></div>
+                    </div>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-label">Usia Bulan</span>
+                    <span class="metric-val" id="statAge">9.8 hr</span>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-label">Jarak Bumi</span>
+                    <span class="metric-val" id="statDist">384.400 km</span>
+                </div>
+            </section>
+
+            <!-- 4 Fase Utama Berikutnya -->
+            <section class="card">
+                <div class="section-heading">
+                    <h2 class="section-title">4 Fase Utama Berikutnya</h2>
+                    <span class="section-note">Ketuk untuk lompat</span>
+                </div>
+                <div class="next-phases-grid" id="nextPhasesGrid"></div>
+            </section>
+
+            <!-- Kalender Bulanan -->
+            <section class="card">
+                <div class="cal-nav">
+                    <button type="button" class="btn-cal-arrow" onclick="shiftCalendarMonth(-1)" aria-label="Bulan sebelumnya">&larr;</button>
+                    <span class="cal-month-title" id="calMonthTitle">Desember 2026</span>
+                    <button type="button" class="btn-cal-arrow" onclick="shiftCalendarMonth(1)" aria-label="Bulan berikutnya">&rarr;</button>
+                </div>
+                <div class="cal-weekdays">
+                    <span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span>Min</span>
+                </div>
+                <div class="cal-days-grid" id="calDaysGrid"></div>
+            </section>
+        </main>
+
+        <!-- =======================================================================
+             TAB 2: RASI BINTANG
+             ======================================================================= -->
+        <section id="panel-constellations" class="tab-panel">
+            <div class="filter-row">
+                <button type="button" class="btn-filter active" data-filter="all" onclick="setConstFilter('all', this)">Semua (14)</button>
+                <button type="button" class="btn-filter" data-filter="tonight" onclick="setConstFilter('tonight', this)">Terlihat Malam Ini</button>
+                <button type="button" class="btn-filter" data-filter="dawn" onclick="setConstFilter('dawn', this)">Terbit Dini Hari</button>
+            </div>
+
+            <div class="section-heading" style="padding: 0 2px;">
+                <h2 class="section-title">Katalog Rasi Bintang Indonesia</h2>
+                <span class="section-note" id="constSummaryText">14 rasi dimuat</span>
+            </div>
+
+            <div id="constellationsList"></div>
+        </section>
+
+        <!-- =======================================================================
+             TAB 3: AR LANGIT 360 DERAJAT
+             ======================================================================= -->
+        <section id="panel-ar" class="tab-panel">
+            <div class="ar-viewport" id="arViewport">
+                <video id="arVideo" autoplay playsinline muted></video>
+                <div id="arSkyBg"></div>
+                <canvas id="arCanvas"></canvas>
+
+                <!-- HUD Atas -->
+                <div class="ar-hud-top">
+                    <div class="ar-top-row">
+                        <div class="ar-select-wrap">
+                            <select id="arTargetSelect" class="ar-select" onchange="selectARTarget(this.value)">
+                                <option value="moon">Target: Bulan (Posisi Aktual)</option>
+                            </select>
+                        </div>
+                        <button type="button" class="btn-ar-sensor" id="btnCameraAR" onclick="activateSensorAndCamera()">
+                            Aktifkan Sensor &amp; Kamera
+                        </button>
+                    </div>
+
+                    <div class="ar-diag-box">
+                        <div style="min-width: 0;">
+                            <div class="ar-status-line">
+                                <span class="dot-ind" id="sensorStatusDot"></span>
+                                <span id="sensorStatusText">Sensor: Siap / Geser Layar 360</span>
+                            </div>
+                            <div class="ar-angle-line" id="arAnglesChip">
+                                Arah Pandang: Az 180° (S) | Elev +30° | Offset 0°
+                            </div>
+                        </div>
+                        <div class="ar-mini-btns" style="z-index: 6; pointer-events: auto;">
+                            <button type="button" class="btn-hud-mini gold" id="btnFollowSensor" style="display:none;" onclick="resumeSensorTracking()">
+                                Ikuti HP
+                            </button>
+                            <button type="button" class="btn-hud-mini" onclick="flipAR180()">
+                                Balik 180°
+                            </button>
+                            <button type="button" class="btn-hud-mini gold" onclick="openCalibModal()">
+                                Kalibrasi Arah
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bidikan Tengah -->
+                <div class="ar-reticle"></div>
+
+                <!-- HUD Bawah -->
+                <div class="ar-hud-bottom">
+                    <div class="ar-target-bar">
+                        <div style="min-width: 0; flex: 1;">
+                            <div>
+                                <span class="ar-target-title" id="arTargetTitle">Bulan</span>
+                                <span class="ar-target-pos" id="arTargetPosText">Az 210° | Alt +45°</span>
+                            </div>
+                            <div class="ar-target-hint" id="arTargetGuidance">
+                                Putar HP atau geser layar mengikuti panah kuning menuju target.
+                            </div>
+                        </div>
+                        <button type="button" class="btn-snap-target" onclick="focusARTarget()">Arahkan Target</button>
+                    </div>
+
+                    <div class="ar-time-bar">
+                        <div class="time-readout">
+                            <span class="time-mode-lbl" id="timeModeLabel">Waktu Aktual</span>
+                            <span class="time-val-lbl" id="nightSliderLabel">LIVE 19:19</span>
+                        </div>
+                        <input type="range" id="nightSlider" min="0" max="23.75" step="0.25" value="19.25" oninput="onNightSliderInput(this.value)">
+                        <button type="button" class="btn-hud-mini gold" id="btnLiveTime" onclick="setLiveTimeMode()">
+                            Waktu Sekarang (Live)
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <p class="ar-tip-note">
+                Tip: Tekan <strong>Aktifkan Sensor &amp; Kamera</strong> lalu arahkan ponsel ke langit, atau geser layar dengan jari untuk menjelajahi langit 360 derajat.
+            </p>
+        </section>
+    </div>
+
+    <!-- MODAL PANEL KALIBRASI ARAH KOMPAS AR -->
+    <div id="calibOverlay" class="calib-overlay" role="dialog" aria-modal="true" aria-labelledby="calibTitle" onclick="if(event.target === this) closeCalibModal();">
+        <div class="calib-modal">
+            <div class="calib-title-row">
+                <span class="calib-title" id="calibTitle">Kalibrasi Arah Kompas AR</span>
+                <button type="button" class="calib-close-btn" onclick="closeCalibModal()" aria-label="Tutup panel kalibrasi">&times;</button>
+            </div>
+            <p style="font-size: 11px; color: var(--text-secondary); margin-bottom: 10px;">
+                Arahkan HP ke arah mata angin yang sebenarnya lalu tekan tombol di bawah. Nilai kalibrasi tersimpan otomatis.
+            </p>
+            <div class="calib-stats">
+                <div class="calib-stat-box">
+                    <span class="calib-stat-lbl">Raw Sensor</span>
+                    <span class="calib-stat-val" id="calibRawVal">0° (U)</span>
+                </div>
+                <div class="calib-stat-box">
+                    <span class="calib-stat-lbl">Offset</span>
+                    <span class="calib-stat-val" id="calibOffsetVal" style="color: var(--gold);">0°</span>
+                </div>
+                <div class="calib-stat-box">
+                    <span class="calib-stat-lbl">Arah AR</span>
+                    <span class="calib-stat-val" id="calibFinalVal" style="color: var(--emerald);">0° (U)</span>
+                </div>
+            </div>
+            <div class="calib-btn-grid">
+                <button type="button" class="btn-calib-action btn-calib-primary" onclick="calibrateToDirection(0)">
+                    Arahkan HP ke Utara lalu ketuk: Set Utara (0°)
+                </button>
+                <button type="button" class="btn-calib-action" onclick="calibrateToDirection(90)">
+                    Set Timur (90°)
+                </button>
+                <button type="button" class="btn-calib-action" onclick="calibrateToDirection(180)">
+                    Set Selatan (180°)
+                </button>
+                <button type="button" class="btn-calib-action" onclick="calibrateToDirection(270)">
+                    Set Barat (270°)
+                </button>
+                <button type="button" class="btn-calib-action btn-calib-flip" onclick="flipAR180()">
+                    Balik Arah 180°
+                </button>
+                <button type="button" class="btn-calib-action btn-calib-reset" onclick="resetARCalibration()">
+                    Reset Kalibrasi
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- NAVIGASI TAB BAWAH -->
+    <nav class="bottom-nav" aria-label="Menu Utama">
+        <div class="bottom-nav-inner">
+            <button type="button" class="nav-tab-btn active" id="nav-moon" onclick="switchMainTab('moon')">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                </svg>
+                <span>Fase Bulan</span>
+            </button>
+            <button type="button" class="nav-tab-btn" id="nav-constellations" onclick="switchMainTab('constellations')">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                </svg>
+                <span>Rasi Bintang</span>
+            </button>
+            <button type="button" class="nav-tab-btn" id="nav-ar" onclick="switchMainTab('ar')">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
+                </svg>
+                <span>AR Langit</span>
+            </button>
+        </div>
+    </nav>
+
+    <script>
+        /* ==========================================================================
+           1. DATA KONSTANTA BAHASA INDONESIA & KATALOG 14 RASI BINTANG
+           ========================================================================== */
+        var HARI_ID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+        var BULAN_ID = [
+            'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+            'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+        ];
+        var ZODIAC_NAMES = [
+            'Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo',
+            'Libra', 'Scorpius', 'Sagittarius', 'Capricornus', 'Aquarius', 'Pisces'
+        ];
+
+        var CONSTELLATIONS_DB = [
+            {
+                id: 'orion',
+                latin: 'Orion',
+                indo: 'Waluku / Pemburu',
+                ra: 5.58,
+                dec: -1.2,
+                bestMonths: 'Desember - Maret',
+                bestHours: '19:30 - 01:00 WIB',
+                direction: 'Timur ke Barat melewati Zenith',
+                desc: 'Rasi paling mudah dikenali lewat deretan tiga bintang Sabuk Orion (Alnitak, Alnilam, Mintaka).',
+                stars: [
+                    { name: 'Betelgeuse', x: 30, y: 20, mag: 0.5 },
+                    { name: 'Bellatrix', x: 68, y: 24, mag: 1.6 },
+                    { name: 'Alnitak', x: 43, y: 49, mag: 1.7 },
+                    { name: 'Alnilam', x: 50, y: 47, mag: 1.7 },
+                    { name: 'Mintaka', x: 57, y: 45, mag: 2.2 },
+                    { name: 'Saiph', x: 34, y: 78, mag: 2.1 },
+                    { name: 'Rigel', x: 70, y: 76, mag: 0.1 }
+                ],
+                lines: [[0,1],[0,2],[1,4],[2,3],[3,4],[2,5],[4,6],[5,6]]
+            },
+            {
+                id: 'crux',
+                latin: 'Crux',
+                indo: 'Salib Selatan / Gubuk Penceng',
+                ra: 12.45,
+                dec: -60.2,
+                bestMonths: 'Maret - Juli',
+                bestHours: '20:00 - 02:00 WIB',
+                direction: 'Langit Selatan',
+                desc: 'Rasi penunjuk arah Selatan sejati bagi pelaut Nusantara, diapit dua bintang penunjuk Alpha dan Beta Centauri.',
+                stars: [
+                    { name: 'Gacrux', x: 50, y: 18, mag: 1.6 },
+                    { name: 'Acrux', x: 50, y: 82, mag: 0.8 },
+                    { name: 'Mimosa', x: 24, y: 46, mag: 1.3 },
+                    { name: 'Imai', x: 76, y: 50, mag: 2.8 }
+                ],
+                lines: [[0,1],[2,3]]
+            },
+            {
+                id: 'scorpius',
+                latin: 'Scorpius',
+                indo: 'Kalajengking / Banyakangrem',
+                ra: 16.88,
+                dec: -30.5,
+                bestMonths: 'Mei - September',
+                bestHours: '19:30 - 01:30 WIB',
+                direction: 'Tenggara ke Barat Daya',
+                desc: 'Rasi besar berbentuk huruf S dengan bintang raksasa merah Antares sebagai jantung kalajengking.',
+                stars: [
+                    { name: 'Graffias', x: 24, y: 24, mag: 2.6 },
+                    { name: 'Dschubba', x: 20, y: 34, mag: 2.3 },
+                    { name: 'Antares', x: 36, y: 40, mag: 1.0 },
+                    { name: 'Epsilon Sco', x: 46, y: 56, mag: 2.3 },
+                    { name: 'Sargas', x: 52, y: 76, mag: 1.9 },
+                    { name: 'Shaula', x: 76, y: 72, mag: 1.6 }
+                ],
+                lines: [[0,2],[1,2],[2,3],[3,4],[4,5]]
+            },
+            {
+                id: 'canis_major',
+                latin: 'Canis Major',
+                indo: 'Anjing Besar',
+                ra: 6.75,
+                dec: -22.1,
+                bestMonths: 'Januari - April',
+                bestHours: '19:30 - 00:30 WIB',
+                direction: 'Timur ke Selatan',
+                desc: 'Rumah bagi Sirius, bintang paling terang di langit malam Bumi yang terletak di tenggara sabuk Orion.',
+                stars: [
+                    { name: 'Sirius', x: 48, y: 22, mag: -1.4 },
+                    { name: 'Mirzam', x: 26, y: 32, mag: 2.0 },
+                    { name: 'Wezen', x: 54, y: 56, mag: 1.8 },
+                    { name: 'Adhara', x: 42, y: 74, mag: 1.5 },
+                    { name: 'Aludra', x: 74, y: 72, mag: 2.4 }
+                ],
+                lines: [[0,1],[0,2],[2,3],[2,4]]
+            },
+            {
+                id: 'leo',
+                latin: 'Leo',
+                indo: 'Singa',
+                ra: 10.67,
+                dec: 15.2,
+                bestMonths: 'Februari - Juni',
+                bestHours: '20:00 - 02:00 WIB',
+                direction: 'Utara ke Barat Laut',
+                desc: 'Ditandai pola sabit tanda tanya terbalik di kepala singa dengan bintang biru terang Regulus.',
+                stars: [
+                    { name: 'Regulus', x: 34, y: 66, mag: 1.4 },
+                    { name: 'Eta Leo', x: 32, y: 48, mag: 3.5 },
+                    { name: 'Algieba', x: 38, y: 34, mag: 2.0 },
+                    { name: 'Adhafera', x: 30, y: 22, mag: 3.4 },
+                    { name: 'Zosma', x: 64, y: 38, mag: 2.6 },
+                    { name: 'Denebola', x: 82, y: 54, mag: 2.1 }
+                ],
+                lines: [[0,1],[1,2],[2,3],[2,4],[4,5],[0,5]]
+            },
+            {
+                id: 'taurus',
+                latin: 'Taurus',
+                indo: 'Banteng',
+                ra: 4.58,
+                dec: 16.5,
+                bestMonths: 'November - Maret',
+                bestHours: '19:30 - 00:00 WIB',
+                direction: 'Utara ke Barat Laut',
+                desc: 'Memiliki gugus bintang terbuka Pleiades (Lintang Kartika) serta bintang jingga terang Aldebaran.',
+                stars: [
+                    { name: 'Aldebaran', x: 46, y: 52, mag: 0.9 },
+                    { name: 'Elnath', x: 76, y: 24, mag: 1.7 },
+                    { name: 'Zeta Tau', x: 78, y: 46, mag: 3.0 },
+                    { name: 'Prima Hyadum', x: 34, y: 56, mag: 3.6 },
+                    { name: 'Pleiades', x: 20, y: 26, mag: 1.6 }
+                ],
+                lines: [[0,1],[3,2],[0,3],[3,4]]
+            },
+            {
+                id: 'gemini',
+                latin: 'Gemini',
+                indo: 'Si Kembar',
+                ra: 7.07,
+                dec: 22.6,
+                bestMonths: 'Desember - April',
+                bestHours: '20:00 - 01:30 WIB',
+                direction: 'Utara ke Barat Laut',
+                desc: 'Dua sosok kembar sejajar dengan dua bintang kepala terang bernama Castor dan Pollux.',
+                stars: [
+                    { name: 'Castor', x: 34, y: 20, mag: 1.6 },
+                    { name: 'Pollux', x: 56, y: 24, mag: 1.1 },
+                    { name: 'Mebsuta', x: 32, y: 50, mag: 3.0 },
+                    { name: 'Wasat', x: 54, y: 52, mag: 3.5 },
+                    { name: 'Alhena', x: 58, y: 80, mag: 1.9 },
+                    { name: 'Tejat', x: 30, y: 78, mag: 2.9 }
+                ],
+                lines: [[0,1],[0,2],[2,5],[1,3],[3,4]]
+            },
+            {
+                id: 'ursa_major',
+                latin: 'Ursa Major',
+                indo: 'Beruang Besar / Biduk',
+                ra: 11.32,
+                dec: 55.4,
+                bestMonths: 'Maret - Juni',
+                bestHours: '20:30 - 01:30 WIB',
+                direction: 'Langit Utara Rendah',
+                desc: 'Asterisme tujuh bintang gayung (Big Dipper) yang tampak rendah di ufuk utara Indonesia.',
+                stars: [
+                    { name: 'Dubhe', x: 24, y: 34, mag: 1.8 },
+                    { name: 'Merak', x: 24, y: 54, mag: 2.4 },
+                    { name: 'Phecda', x: 42, y: 58, mag: 2.4 },
+                    { name: 'Megrez', x: 46, y: 40, mag: 3.3 },
+                    { name: 'Alioth', x: 60, y: 38, mag: 1.8 },
+                    { name: 'Mizar', x: 72, y: 34, mag: 2.2 },
+                    { name: 'Alkaid', x: 84, y: 42, mag: 1.9 }
+                ],
+                lines: [[0,1],[1,2],[2,3],[3,0],[3,4],[4,5],[5,6]]
+            },
+            {
+                id: 'lyra',
+                latin: 'Lyra',
+                indo: 'Kecapi',
+                ra: 18.85,
+                dec: 36.8,
+                bestMonths: 'Juni - Oktober',
+                bestHours: '20:00 - 01:30 WIB',
+                direction: 'Timur Laut ke Utara',
+                desc: 'Rasi kecil dengan jajaran genjang bintang dan Vega, salah satu bintang paling terang di langit utara.',
+                stars: [
+                    { name: 'Vega', x: 34, y: 24, mag: 0.0 },
+                    { name: 'Epsilon Lyr', x: 52, y: 26, mag: 4.7 },
+                    { name: 'Zeta Lyr', x: 48, y: 44, mag: 4.3 },
+                    { name: 'Sheliak', x: 44, y: 74, mag: 3.5 },
+                    { name: 'Sulafat', x: 64, y: 74, mag: 3.2 }
+                ],
+                lines: [[0,1],[0,2],[1,2],[2,3],[2,4],[3,4]]
+            },
+            {
+                id: 'cygnus',
+                latin: 'Cygnus',
+                indo: 'Angsa / Salib Utara',
+                ra: 20.62,
+                dec: 42.0,
+                bestMonths: 'Juli - November',
+                bestHours: '20:00 - 01:00 WIB',
+                direction: 'Utara ke Barat Laut',
+                desc: 'Membentangkan sayap di tengah jalur Bima Sakti dengan bintang superraksasa Deneb di bagian ekor.',
+                stars: [
+                    { name: 'Deneb', x: 50, y: 18, mag: 1.3 },
+                    { name: 'Sadr', x: 50, y: 44, mag: 2.2 },
+                    { name: 'Gienah', x: 22, y: 42, mag: 2.5 },
+                    { name: 'Fawaris', x: 78, y: 42, mag: 2.9 },
+                    { name: 'Albireo', x: 50, y: 82, mag: 3.1 }
+                ],
+                lines: [[0,1],[1,4],[2,1],[1,3]]
+            },
+            {
+                id: 'aquila',
+                latin: 'Aquila',
+                indo: 'Elang',
+                ra: 19.85,
+                dec: 8.8,
+                bestMonths: 'Juni - Oktober',
+                bestHours: '19:30 - 01:30 WIB',
+                direction: 'Timur ke Barat via Zenith',
+                desc: 'Membentuk Segitiga Musim Panas bersama Vega dan Deneb melalui bintang utamanya Altair.',
+                stars: [
+                    { name: 'Altair', x: 50, y: 34, mag: 0.8 },
+                    { name: 'Tarazed', x: 44, y: 24, mag: 2.7 },
+                    { name: 'Alshain', x: 56, y: 44, mag: 3.7 },
+                    { name: 'Deneb el Okab', x: 26, y: 54, mag: 3.0 },
+                    { name: 'Theta Aql', x: 74, y: 66, mag: 3.2 }
+                ],
+                lines: [[1,0],[0,2],[3,0],[0,4]]
+            },
+            {
+                id: 'sagittarius',
+                latin: 'Sagittarius',
+                indo: 'Pemanah / Teko',
+                ra: 19.05,
+                dec: -27.5,
+                bestMonths: 'Juni - Oktober',
+                bestHours: '19:30 - 01:30 WIB',
+                direction: 'Tenggara ke Barat Daya',
+                desc: 'Menghadap langsung ke pusat galaksi Bima Sakti dengan pola bintang terkenal menyerupai teko air.',
+                stars: [
+                    { name: 'Kaus Australis', x: 44, y: 72, mag: 1.8 },
+                    { name: 'Kaus Media', x: 42, y: 54, mag: 2.7 },
+                    { name: 'Alnasl', x: 24, y: 62, mag: 3.0 },
+                    { name: 'Kaus Borealis', x: 50, y: 34, mag: 2.8 },
+                    { name: 'Nunki', x: 72, y: 44, mag: 2.0 },
+        var savedOffset = 0;
+        try {
+            var storedOff = localStorage.getItem('arAzimuthOffset');
+            if (storedOff !== null && !isNaN(parseFloat(storedOff))) {
+                savedOffset = ((parseFloat(storedOff) % 360) + 360) % 360;
+            }
+        } catch (e) {}
+
+        var state = {
+            selectedDate: new Date(),
+            calMonthDate: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
+            activeTab: 'moon',
+            constFilter: 'all',
+            lat: -6.1600,
+            lon: 106.8500,
+            gpsActive: false,
+            arAz: 0,
+            arAlt: 30,
+            arRawAz: 0,
+            arRawAlt: 30,
+            arCalibAzOffset: savedOffset,
+            arTarget: 'moon',
+            arLiveTime: true,
+            arSimHours: new Date().getHours() + new Date().getMinutes() / 60,
+            arCameraOn: false,
+            arSensorBound: false,
+            arSensorReceiving: false,
+            arSensorPriorityAbs: false,
+            arManualOverride: false,
+            arLastSensorMs: 0
+        };
+
+        function wrap360(deg) {
+            return ((deg % 360) + 360) % 360;
+        }
+
+        function saveCalibOffset(offsetDeg) {
+            state.arCalibAzOffset = wrap360(offsetDeg);
+            try {
+                localStorage.setItem('arAzimuthOffset', String(Math.round(state.arCalibAzOffset * 10) / 10));
+            } catch (e) {}
+            updateCalibModalValues();
+        }
+        ];
+
+        /* ==========================================================================
+           2. STATE UTAMA APLIKASI
+           ========================================================================== */
+        var state = {
+            selectedDate: new Date(),
+            calMonthDate: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
+            activeTab: 'moon',
+            constFilter: 'all',
+            lat: -6.1600,
+            lon: 106.8500,
+            gpsActive: false,
+            arAz: 180,
+            arAlt: 30,
+            arRawAz: 180,
+            arRawAlt: 30,
+            arCalibAzOffset: 0,
+            arTarget: 'moon',
+            arLiveTime: true,
+            arSimHours: new Date().getHours() + new Date().getMinutes() / 60,
+            arCameraOn: false,
+            arSensorBound: false,
+            arSensorReceiving: false,
+            arSensorPriorityAbs: false,
+            arManualOverride: false,
+            arLastSensorMs: 0
+        };
+
+        function azimuthToCompassID(az) {
+            var dirs = ['U', 'UTL', 'TL', 'TTL', 'T', 'TTG', 'TG', 'STG', 'S', 'SBD', 'BD', 'BBD', 'B', 'BBL', 'BL', 'UBL'];
+            var idx = Math.round(((az % 360 + 360) % 360) / 22.5) % 16;
+            return dirs[idx];
+        }
+
+        /* ==========================================================================
+           3. PERHITUNGAN ASTRONOMI BULAN & KOORDINAT LANGIT AKTUAL
+           ========================================================================== */
+        var SYNODIC_DAYS = 29.530588853;
+        var REF_NEW_MOON_MS = Date.UTC(2000, 0, 6, 18, 14, 0);
+
+        function getMoonData(dateObj) {
+            var mid = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate(), 12, 0, 0);
+            var elapsedDays = (mid.getTime() - REF_NEW_MOON_MS) / 86400000;
+            var cycles = elapsedDays / SYNODIC_DAYS;
+            var phase = cycles - Math.floor(cycles);
+            if (phase < 0) phase += 1;
+
+            var age = phase * SYNODIC_DAYS;
+            var illum = 0.5 * (1 - Math.cos(2 * Math.PI * phase)) * 100;
+            var distKm = Math.round(384400 - 20800 * Math.cos(2 * Math.PI * ((elapsedDays / 27.55455) % 1)));
+
+            var name = '';
+            var desc = '';
+            var cycleLabel = phase < 0.5 ? 'Fase Membesar' : 'Fase Mengecil';
+
+            if (phase < 0.032 || phase >= 0.968) {
+                name = 'Bulan Baru';
+                desc = 'Sisi bulan yang menghadap Bumi tidak menerima cahaya Matahari langsung sehingga tampak gelap.';
+                cycleLabel = 'Awal Siklus Bulan';
+            } else if (phase < 0.218) {
+                name = 'Sabit Awal';
+                desc = 'Sabit cahaya tipis muncul di langit barat setelah Matahari terbenam dan bertambah lebar tiap malam.';
+            } else if (phase < 0.282) {
+                name = 'Perbani Awal';
+                desc = 'Separuh piringan bulan tampak terang benderang dan mudah diamati sejak sore hingga tengah malam.';
+            } else if (phase < 0.468) {
+                name = 'Cembung Awal';
+                desc = 'Permukaan bulan tampak lebih dari separuh bercahaya dan terus membesar menuju purnama.';
+            } else if (phase < 0.532) {
+                name = 'Bulan Purnama';
+                desc = 'Seluruh wajah bulan menghadap Bumi tersinari penuh oleh Matahari sepanjang malam.';
+                cycleLabel = 'Puncak Penerangan';
+            } else if (phase < 0.718) {
+                name = 'Cembung Akhir';
+                desc = 'Cahaya bulan mulai berkurang perlahan dari sisi barat setelah melewati fase purnama.';
+            } else if (phase < 0.782) {
+                name = 'Perbani Akhir';
+                desc = 'Separuh piringan bulan kembali tampak terang, terbit sekitar tengah malam hingga pagi hari.';
+            } else {
+                name = 'Sabit Akhir';
+                desc = 'Sabit bulan tipis tampak indah di ufuk timur menjelang Matahari terbit.';
+            }
+
+            return {
+                phase: phase,
+                age: age,
+                illum: illum,
+                distKm: distKm,
+                name: name,
+                desc: desc,
+                cycleLabel: cycleLabel
+            };
+        }
+
+        function getMoonEquatorial(dateObj) {
+            var jd = (dateObj.getTime() / 86400000) + 2440587.5;
+            var d = jd - 2451543.5;
+
+            var N = (125.1228 - 0.0529538083 * d) * Math.PI / 180;
+            var inc = 5.1454 * Math.PI / 180;
+            var w = (318.0634 + 0.1643573223 * d) * Math.PI / 180;
+            var a = 60.2666;
+            var e = 0.0549;
+            var M = (115.3654 + 13.0649929509 * d) * Math.PI / 180;
+
+            var E = M + e * Math.sin(M) * (1.0 + e * Math.cos(M));
+            E = E - (E - e * Math.sin(E) - M) / (1.0 - e * Math.cos(E));
+
+            var xv = a * (Math.cos(E) - e);
+            var yv = a * (Math.sqrt(1.0 - e * e) * Math.sin(E));
+            var v = Math.atan2(yv, xv);
+            var r = Math.sqrt(xv * xv + yv * yv);
+
+            var xh = r * (Math.cos(N) * Math.cos(v + w) - Math.sin(N) * Math.sin(v + w) * Math.cos(inc));
+            var yh = r * (Math.sin(N) * Math.cos(v + w) + Math.cos(N) * Math.sin(v + w) * Math.cos(inc));
+            var zh = r * (Math.sin(v + w) * Math.sin(inc));
+
+            var Ms = (356.0470 + 0.9856002585 * d) * Math.PI / 180;
+            var ws = (282.9404 + 4.70935e-5 * d) * Math.PI / 180;
+            var Ls = ws + Ms;
+            var Lm = N + w + M;
+            var D = Lm - Ls;
+            var F = Lm - N;
+
+            var lonEclDeg = (Math.atan2(yh, xh) * 180 / Math.PI)
+                - 1.274 * Math.sin(M - 2 * D)
+                + 0.658 * Math.sin(2 * D)
+                - 0.186 * Math.sin(Ms)
+                - 0.059 * Math.sin(2 * M - 2 * D)
+                - 0.057 * Math.sin(M - 2 * D + Ms)
+                + 0.053 * Math.sin(M + 2 * D)
+                + 0.046 * Math.sin(2 * D - Ms)
+                + 0.041 * Math.sin(M - Ms)
+                - 0.035 * Math.sin(D)
+                - 0.031 * Math.sin(M + Ms);
+
+            var latEclDeg = (Math.atan2(zh, Math.sqrt(xh * xh + yh * yh)) * 180 / Math.PI)
+                - 0.173 * Math.sin(F - 2 * D)
+                - 0.055 * Math.sin(M - F - 2 * D)
+                - 0.046 * Math.sin(M + F - 2 * D)
+                + 0.033 * Math.sin(F + 2 * D);
+
+            lonEclDeg = ((lonEclDeg % 360) + 360) % 360;
+            var lonRad = lonEclDeg * Math.PI / 180;
+            var latRad = latEclDeg * Math.PI / 180;
+            var ecl = 23.4393 * Math.PI / 180;
+
+            var xeq = Math.cos(lonRad) * Math.cos(latRad);
+            var yeq = Math.sin(lonRad) * Math.cos(latRad) * Math.cos(ecl) - Math.sin(latRad) * Math.sin(ecl);
+            var zeq = Math.sin(lonRad) * Math.cos(latRad) * Math.sin(ecl) + Math.sin(latRad) * Math.cos(ecl);
+
+            var raDeg = ((Math.atan2(yeq, xeq) * 180 / Math.PI) + 360) % 360;
+            var decDeg = Math.atan2(zeq, Math.sqrt(xeq * xeq + yeq * yeq)) * 180 / Math.PI;
+            var zodiac = ZODIAC_NAMES[Math.floor(lonEclDeg / 30) % 12];
+
+            return { ra: raDeg / 15.0, dec: decDeg, zodiac: zodiac };
+        }
+
+        function skyToHorizontal(raHours, decDeg, dateObj, latDeg, lonDeg) {
+            var jd = (dateObj.getTime() / 86400000) + 2440587.5;
+            var d = jd - 2451545.0;
+
+            var gmst = (280.46061837 + 360.98564736629 * d) % 360;
+            if (gmst < 0) gmst += 360;
+
+            var lst = (gmst + lonDeg) % 360;
+            if (lst < 0) lst += 360;
+
+            var haDeg = (lst - raHours * 15.0 + 360) % 360;
+            var ha = haDeg * Math.PI / 180;
+            var dec = decDeg * Math.PI / 180;
+            var lat = latDeg * Math.PI / 180;
+
+            var sinAlt = Math.sin(dec) * Math.sin(lat) + Math.cos(dec) * Math.cos(lat) * Math.cos(ha);
+            var altRad = Math.asin(Math.max(-1, Math.min(1, sinAlt)));
+
+            var cosAz = (Math.sin(dec) - Math.sin(altRad) * Math.sin(lat)) / (Math.cos(altRad) * Math.cos(lat) + 1e-9);
+            var azDeg = Math.acos(Math.max(-1, Math.min(1, cosAz))) * 180 / Math.PI;
+            if (Math.sin(ha) > 0) azDeg = 360 - azDeg;
+
+            var altDeg = altRad * 180 / Math.PI;
+            return { alt: altDeg, az: (azDeg + 360) % 360 };
+        }
+
+        function getUpcomingMajorPhases(baseDate) {
+            var targets = [
+                { p: 0.0, label: 'Bulan Baru' },
+                { p: 0.25, label: 'Perbani Awal' },
+                { p: 0.5, label: 'Bulan Purnama' },
+                { p: 0.75, label: 'Perbani Akhir' }
+            ];
+            var baseMid = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate(), 12, 0, 0);
+            var curPhase = getMoonData(baseMid).phase;
+
+            return targets.map(function(t) {
+                var diff = t.p - curPhase;
+                if (diff <= 0.01) diff += 1.0;
+                var targetMs = baseMid.getTime() + diff * SYNODIC_DAYS * 86400000;
+                return {
+                    label: t.label,
+                    targetPhase: t.p,
+                    date: new Date(targetMs)
+                };
+            }).sort(function(a, b) {
+                return a.date.getTime() - b.date.getTime();
+            });
+        }
+
+        /* ==========================================================================
+           4. RENDER KANVAS BULAN REALISTIS & IKON MINI SVG
+           ========================================================================== */
+        var CRATER_DATA = [
+            { x: -0.28, y: -0.32, r: 0.14 }, { x: 0.18, y: -0.22, r: 0.19 },
+            { x: -0.10, y: 0.12, r: 0.22 }, { x: 0.34, y: 0.18, r: 0.13 },
+            { x: -0.44, y: 0.20, r: 0.16 }, { x: 0.05, y: -0.54, r: 0.11 },
+            { x: -0.18, y: 0.52, r: 0.15 }, { x: 0.42, y: -0.40, r: 0.10 },
+            { x: 0.22, y: 0.48, r: 0.12 }, { x: -0.52, y: -0.12, r: 0.11 }
+        ];
+
+        function drawMoonRealistic(canvas, phase) {
+            if (!canvas) return;
+            var dpr = Math.min(2, window.devicePixelRatio || 1);
+            var size = 224;
+            canvas.width = size * dpr;
+            canvas.height = size * dpr;
+
+            var ctx = canvas.getContext('2d');
+            var cx = canvas.width / 2;
+            var cy = canvas.height / 2;
+            var R = (size * 0.45) * dpr;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Piringan dasar gelap bulan
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(cx, cy, R, 0, Math.PI * 2);
+            ctx.clip();
+
+            ctx.fillStyle = '#141B2D';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Sisi terang bulan dengan terminator elips akurat
+            var waxing = phase <= 0.5;
+            var rx = R * Math.cos(2 * Math.PI * phase);
+
+            ctx.beginPath();
+            if (waxing) {
+                ctx.arc(cx, cy, R, -Math.PI / 2, Math.PI / 2, false);
+                ctx.ellipse(cx, cy, Math.abs(rx), R, 0, Math.PI / 2, -Math.PI / 2, rx > 0);
+            } else {
+                ctx.arc(cx, cy, R, Math.PI / 2, -Math.PI / 2, false);
+                ctx.ellipse(cx, cy, Math.abs(rx), R, 0, -Math.PI / 2, Math.PI / 2, rx < 0);
+            }
+            ctx.closePath();
+
+            var litGrad = ctx.createRadialGradient(cx - R * 0.2, cy - R * 0.2, R * 0.1, cx, cy, R);
+            litGrad.addColorStop(0, '#FFFDF5');
+            litGrad.addColorStop(0.65, '#E2E8F0');
+            litGrad.addColorStop(1, '#94A3B8');
+            ctx.fillStyle = litGrad;
+            ctx.fill();
+
+            // Tekstur kawah di atas permukaan bulan
+            CRATER_DATA.forEach(function(c) {
+                ctx.beginPath();
+                ctx.arc(cx + c.x * R, cy + c.y * R, c.r * R, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.14)';
+                ctx.fill();
+            });
+
+            // Bayangan tepi bola 3D
+            var rimGrad = ctx.createRadialGradient(cx, cy, R * 0.72, cx, cy, R);
+            rimGrad.addColorStop(0, 'rgba(0,0,0,0)');
+            rimGrad.addColorStop(1, 'rgba(4, 7, 17, 0.45)');
+            ctx.fillStyle = rimGrad;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.restore();
+        }
+
+        function createMiniMoonSVG(phase, sizePx) {
+            var r = 10;
+            var cx = 12;
+            var cy = 12;
+            var waxing = phase <= 0.5;
+            var rx = Math.abs(r * Math.cos(2 * Math.PI * phase));
+            var sweepTerm;
+            if (waxing) {
+                sweepTerm = Math.cos(2 * Math.PI * phase) > 0 ? 0 : 1;
+                var dWax = 'M ' + cx + ' ' + (cy - r) +
+                    ' A ' + r + ' ' + r + ' 0 0 1 ' + cx + ' ' + (cy + r) +
+                    ' A ' + rx.toFixed(2) + ' ' + r + ' 0 0 ' + sweepTerm + ' ' + cx + ' ' + (cy - r) + ' Z';
+                return '<svg width="' + sizePx + '" height="' + sizePx + '" viewBox="0 0 24 24">' +
+                    '<circle cx="12" cy="12" r="10" fill="#1E293B" stroke="#475569" stroke-width="1"/>' +
+                    '<path d="' + dWax + '" fill="#F8FAFC"/>' +
+                    '</svg>';
+            } else {
+                sweepTerm = Math.cos(2 * Math.PI * phase) < 0 ? 0 : 1;
+                var dWan = 'M ' + cx + ' ' + (cy + r) +
+                    ' A ' + r + ' ' + r + ' 0 0 1 ' + cx + ' ' + (cy - r) +
+                    ' A ' + rx.toFixed(2) + ' ' + r + ' 0 0 ' + sweepTerm + ' ' + cx + ' ' + (cy + r) + ' Z';
+                return '<svg width="' + sizePx + '" height="' + sizePx + '" viewBox="0 0 24 24">' +
+                    '<circle cx="12" cy="12" r="10" fill="#1E293B" stroke="#475569" stroke-width="1"/>' +
+                    '<path d="' + dWan + '" fill="#F8FAFC"/>' +
+                    '</svg>';
+            }
+        }
+
+        /* ==========================================================================
+           5. UPDATE UI TAB 1 (FASE BULAN & KALENDER BULANAN)
+           ========================================================================== */
+        function formatDateIndo(dateObj) {
+            var dayName = HARI_ID[dateObj.getDay()];
+            return dayName + ', ' + dateObj.getDate() + ' ' + BULAN_ID[dateObj.getMonth()] + ' ' + dateObj.getFullYear();
+        }
+
+        function formatShortDateIndo(dateObj) {
+            return dateObj.getDate() + ' ' + BULAN_ID[dateObj.getMonth()].slice(0, 3) + ' ' + dateObj.getFullYear();
+        }
+
+        function toISODateInput(dateObj) {
+            var y = dateObj.getFullYear();
+            var m = String(dateObj.getMonth() + 1).padStart(2, '0');
+            var d = String(dateObj.getDate()).padStart(2, '0');
+            return y + '-' + m + '-' + d;
+        }
+
+        function renderMoonTab() {
+            var d = state.selectedDate;
+            document.getElementById('selectedDateText').textContent = formatDateIndo(d);
+            var dateInp = document.getElementById('dateInput');
+            if (dateInp) dateInp.value = toISODateInput(d);
+
+            var moon = getMoonData(d);
+            drawMoonRealistic(document.getElementById('moonCanvas'), moon.phase);
+
+            document.getElementById('phaseCycleBadge').textContent = moon.cycleLabel;
+            document.getElementById('phaseTitle').textContent = moon.name;
+            document.getElementById('phaseDesc').textContent = moon.desc;
+
+            var obsNow = getARObservationDate();
+            var mEqNow = getMoonEquatorial(obsNow);
+            var mHorNow = skyToHorizontal(mEqNow.ra, mEqNow.dec, obsNow, state.lat, state.lon);
+
+            document.getElementById('moonZodiacBadge').textContent = 'Di Rasi ' + mEqNow.zodiac + ' (Lihat di AR)';
+
+            var visStr = mHorNow.alt > 0 ? 'Di Atas Horison' : 'Di Bawah Horison';
+            var hh = String(obsNow.getHours()).padStart(2, '0');
+            var mm = String(obsNow.getMinutes()).padStart(2, '0');
+            document.getElementById('moonLiveSkyStatus').textContent =
+                'Posisi Bulan (' + hh + ':' + mm + '): Az ' + Math.round(mHorNow.az) + '° (' + azimuthToCompassID(mHorNow.az) + ') | Alt ' +
+                (mHorNow.alt >= 0 ? '+' : '') + mHorNow.alt.toFixed(1) + '° (' + visStr + ')';
+
+            document.getElementById('statIllum').textContent = moon.illum.toFixed(1) + '%';
+            document.getElementById('statIllumBar').style.width = moon.illum.toFixed(1) + '%';
+            document.getElementById('statAge').textContent = moon.age.toFixed(1) + ' hr';
+            document.getElementById('statDist').textContent = moon.distKm.toLocaleString('id-ID') + ' km';
+
+            // Render 4 fase utama berikutnya
+            var upcoming = getUpcomingMajorPhases(d);
+            var nextBox = document.getElementById('nextPhasesGrid');
+            nextBox.innerHTML = '';
+            upcoming.forEach(function(item) {
+                var btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'next-phase-item';
+                btn.innerHTML =
+                    createMiniMoonSVG(item.targetPhase, 26) +
+                    '<div>' +
+                        '<span class="next-phase-title">' + item.label + '</span>' +
+                        '<span class="next-phase-date">' + formatShortDateIndo(item.date) + '</span>' +
+                    '</div>';
+                btn.onclick = function() {
+                    pickDate(item.date);
+                };
+                nextBox.appendChild(btn);
+            });
+
+            renderMonthlyCalendar();
+        }
+
+        function renderMonthlyCalendar() {
+            var y = state.calMonthDate.getFullYear();
+            var m = state.calMonthDate.getMonth();
+            document.getElementById('calMonthTitle').textContent = BULAN_ID[m] + ' ' + y;
+
+            var grid = document.getElementById('calDaysGrid');
+            grid.innerHTML = '';
+
+            var firstDay = new Date(y, m, 1).getDay();
+            var offset = (firstDay === 0) ? 6 : (firstDay - 1);
+            var daysInMonth = new Date(y, m + 1, 0).getDate();
+            var today = new Date();
+
+            for (var i = 0; i < offset; i++) {
+                var empty = document.createElement('div');
+                empty.className = 'cal-cell empty';
+                grid.appendChild(empty);
+            }
+
+            for (var day = 1; day <= daysInMonth; day++) {
+                var cellDate = new Date(y, m, day);
+                var mData = getMoonData(cellDate);
+                var isToday = (day === today.getDate() && m === today.getMonth() && y === today.getFullYear());
+                var isSelected = (day === state.selectedDate.getDate() && m === state.selectedDate.getMonth() && y === state.selectedDate.getFullYear());
+
+                var cell = document.createElement('button');
+                cell.type = 'button';
+                cell.className = 'cal-cell' + (isToday ? ' today' : '') + (isSelected ? ' selected' : '');
+                cell.innerHTML =
+                    '<span class="cal-day-num">' + day + '</span>' +
+                    createMiniMoonSVG(mData.phase, 18);
+
+                (function(targetD) {
+                    cell.onclick = function() {
+                        pickDate(targetD);
+                    };
+                })(cellDate);
+
+                grid.appendChild(cell);
+            }
+        }
+
+        /* ==========================================================================
+           6. TAB 2: KATALOG 14 RASI BINTANG INDONESIA
+           ========================================================================== */
+        function buildConstMiniSVG(c) {
+            var svg = '<div class="const-svg-box"><svg width="74" height="74" viewBox="0 0 100 100">';
+            c.lines.forEach(function(pair) {
+                var s1 = c.stars[pair[0]];
+                var s2 = c.stars[pair[1]];
+                if (s1 && s2) {
+                    svg += '<line x1="' + s1.x + '" y1="' + s1.y + '" x2="' + s2.x + '" y2="' + s2.y + '" stroke="#38BDF8" stroke-width="1.5" stroke-opacity="0.65"/>';
+                }
+            });
+            c.stars.forEach(function(st) {
+                var rad = st.mag < 1.2 ? 3.4 : (st.mag < 2.5 ? 2.5 : 1.9);
+                var fill = st.mag < 1.2 ? '#FDE68A' : '#F8FAFC';
+                svg += '<circle cx="' + st.x + '" cy="' + st.y + '" r="' + rad + '" fill="' + fill + '"/>';
+            });
+            svg += '</svg></div>';
+            return svg;
+        }
+
+        function getConstVisibilityStatus(c, dateObj) {
+            var obsBase = getARObservationDate();
+            var obsDate = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate(), obsBase.getHours(), obsBase.getMinutes(), 0);
+            var nightDate = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate(), 21, 0, 0);
+            var dawnDate = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate() + 1, 3, 30, 0);
+
+            var posNow = skyToHorizontal(c.ra, c.dec, obsDate, state.lat, state.lon);
+            var posNight = skyToHorizontal(c.ra, c.dec, nightDate, state.lat, state.lon);
+            var posDawn = skyToHorizontal(c.ra, c.dec, dawnDate, state.lat, state.lon);
+
+            if (posNow.alt > 10 || posNight.alt > 15) {
+                var altShow = posNow.alt > 0 ? Math.round(posNow.alt) : Math.round(posNight.alt);
+                return { key: 'tonight', label: 'Terlihat Malam Ini (+' + altShow + '°)', cls: 'vis-tonight', hor: posNow };
+            } else if (posDawn.alt > 14) {
+                return { key: 'dawn', label: 'Terbit Dini Hari', cls: 'vis-dawn', hor: posNow };
+            } else {
+                return { key: 'low', label: 'Rendah / Di Bawah Horison', cls: 'vis-low', hor: posNow };
+            }
+        }
+
+        function setConstFilter(filterKey, btnEl) {
+            state.constFilter = filterKey;
+            var btns = document.querySelectorAll('.btn-filter');
+            btns.forEach(function(b) { b.classList.remove('active'); });
+            if (btnEl) btnEl.classList.add('active');
+            renderConstellationsTab();
+        }
+
+        function renderConstellationsTab() {
+            var listEl = document.getElementById('constellationsList');
+            listEl.innerHTML = '';
+
+            var tonightCount = 0;
+            var shownCount = 0;
+
+            CONSTELLATIONS_DB.forEach(function(c) {
+                var vis = getConstVisibilityStatus(c, state.selectedDate);
+                if (vis.key === 'tonight') tonightCount++;
+                if (state.constFilter !== 'all' && vis.key !== state.constFilter) return;
+                shownCount++;
+
+                var azNow = Math.round(vis.hor.az);
+                var altNow = Math.round(vis.hor.alt);
+                var posText = 'Az ' + azNow + '° (' + azimuthToCompassID(azNow) + ') | Alt ' + (altNow >= 0 ? '+' : '') + altNow + '°';
+                var starList = c.stars.slice(0, 3).map(function(s) { return s.name; }).join(', ');
+
+                var card = document.createElement('article');
+                card.className = 'card const-card';
+                card.innerHTML =
+                    '<div class="const-top">' +
+                        buildConstMiniSVG(c) +
+                        '<div class="const-meta">' +
+                            '<div class="const-title-row">' +
+                                '<span class="const-latin">' + c.latin + '</span>' +
+                                '<span class="vis-badge ' + vis.cls + '">' + vis.label + '</span>' +
+                            '</div>' +
+                            '<div class="const-indo">' + c.indo + '</div>' +
+                            '<p class="const-desc">' + c.desc + '</p>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="const-info-grid">' +
+                        '<div>' +
+                            '<span class="info-lbl">Posisi Langit Sekarang</span>' +
+                            '<span class="info-val" style="color: var(--sky); font-family: var(--font-mono);">' + posText + '</span>' +
+                            '<span class="info-sub">Musim: ' + c.bestMonths + '</span>' +
+                        '</div>' +
+                        '<div>' +
+                            '<span class="info-lbl">Jam &amp; Arah Terbaik</span>' +
+                            '<span class="info-val">' + c.bestHours + '</span>' +
+                            '<span class="info-sub">' + c.direction + ' (' + starList + ')</span>' +
+                        '</div>' +
+                    '</div>' +
+                    '<button type="button" class="btn-ar-open" onclick="openConstellationInAR(\'' + c.id + '\')">' +
+                        'Arahkan di AR' +
+                    '</button>';
+                listEl.appendChild(card);
+            });
+
+            document.getElementById('constSummaryText').textContent = tonightCount + ' malam ini | ' + shownCount + ' ditampilkan';
+        }
+
+        /* ==========================================================================
+           7. TAB 3: AR LANGIT 360 DERAJAT (ASTRONOMI REAL-TIME + ORIENTASI 3D)
+           ========================================================================== */
+        var AR_BG_STARS = [];
+        for (var sIdx = 0; sIdx < 160; sIdx++) {
+            AR_BG_STARS.push({
+                az: (sIdx * 137.508) % 360,
+                alt: ((sIdx * 53.7) % 100) - 10,
+                size: (sIdx % 3 === 0) ? 1.8 : 1.1,
+                alpha: 0.35 + ((sIdx * 19) % 60) / 100
+            });
+        }
+
+        function initARDropdown() {
+            var sel = document.getElementById('arTargetSelect');
+            if (!sel) return;
+            CONSTELLATIONS_DB.forEach(function(c) {
+                var opt = document.createElement('option');
+                opt.value = c.id;
+                opt.textContent = 'Target: ' + c.latin + ' (' + c.indo + ')';
+                sel.appendChild(opt);
+            });
+        }
+
+        function getARObservationDate() {
+            if (state.arLiveTime) {
+                var now = new Date();
+                return new Date(
+                    state.selectedDate.getFullYear(),
+                    state.selectedDate.getMonth(),
+                    state.selectedDate.getDate(),
+                    now.getHours(),
+                    now.getMinutes(),
+                    now.getSeconds()
+                );
+            }
+            var wholeH = Math.floor(state.arSimHours);
+            var mins = Math.round((state.arSimHours - wholeH) * 60);
+            return new Date(
+                state.selectedDate.getFullYear(),
+                state.selectedDate.getMonth(),
+                state.selectedDate.getDate(),
+                wholeH,
+                mins,
+                0
+            );
+        }
+
+        function updateTimeHUDLabels() {
+            var obs = getARObservationDate();
+            var hh = String(obs.getHours()).padStart(2, '0');
+            var mm = String(obs.getMinutes()).padStart(2, '0');
+            var modeLbl = document.getElementById('timeModeLabel');
+            var valLbl = document.getElementById('nightSliderLabel');
+            var slider = document.getElementById('nightSlider');
+            var btnLive = document.getElementById('btnLiveTime');
+
+            if (state.arLiveTime) {
+                if (modeLbl) modeLbl.textContent = 'Waktu Aktual';
+                if (valLbl) valLbl.textContent = 'LIVE ' + hh + ':' + mm;
+                if (slider) slider.value = (obs.getHours() + obs.getMinutes() / 60).toFixed(2);
+                if (btnLive) btnLive.classList.add('gold');
+            } else {
+                if (modeLbl) modeLbl.textContent = 'Simulasi Jam';
+                if (valLbl) valLbl.textContent = hh + ':' + mm + ' WIB';
+                if (btnLive) btnLive.classList.remove('gold');
+            }
+        }
+
+        function onNightSliderInput(val) {
+            state.arLiveTime = false;
+            state.arSimHours = parseFloat(val);
+            updateTimeHUDLabels();
+            drawARFrame();
+        }
+
+        function setLiveTimeMode() {
+            state.arLiveTime = true;
+            updateTimeHUDLabels();
+            drawARFrame();
+        }
+
+        function selectARTarget(val) {
+            state.arTarget = val;
+            drawARFrame();
+        }
+
+        function openConstellationInAR(targetId) {
+            switchMainTab('ar');
+            var sel = document.getElementById('arTargetSelect');
+            if (sel) sel.value = targetId;
+            state.arTarget = targetId;
+            if (!state.arSensorReceiving || state.arManualOverride) {
+                focusARTarget();
+            } else {
+                drawARFrame();
+            }
+        }
+
+        function jumpToMoonInAR() {
+            openConstellationInAR('moon');
+        }
+
+        function focusARTarget() {
+            var obs = getARObservationDate();
+            var targetAz = state.arAz;
+            var targetAlt = state.arAlt;
+
+            if (state.arTarget === 'moon') {
+                var eq = getMoonEquatorial(obs);
+                var hor = skyToHorizontal(eq.ra, eq.dec, obs, state.lat, state.lon);
+                targetAz = (hor.az + 360) % 360;
+                targetAlt = Math.max(-35, Math.min(88, hor.alt));
+            } else {
+                var c = CONSTELLATIONS_DB.find(function(item) { return item.id === state.arTarget; });
+                if (c) {
+                    var cHor = skyToHorizontal(c.ra, c.dec, obs, state.lat, state.lon);
+                    targetAz = (cHor.az + 360) % 360;
+                    targetAlt = Math.max(-35, Math.min(88, cHor.alt));
+                }
+            }
+
+            if (state.arSensorReceiving && !state.arManualOverride) {
+                state.arManualOverride = true;
+                var followBtn = document.getElementById('btnFollowSensor');
+                if (followBtn) followBtn.style.display = 'inline-block';
+            }
+            state.arAz = targetAz;
+            state.arAlt = targetAlt;
+            drawARFrame();
+        }
+
+        function sizeARCanvas() {
+            var canvas = document.getElementById('arCanvas');
+            var vp = document.getElementById('arViewport');
+            if (!canvas || !vp) return;
+            var dpr = Math.min(2, window.devicePixelRatio || 1);
+            var w = Math.floor(vp.clientWidth * dpr);
+            var h = Math.floor(vp.clientHeight * dpr);
+            if (canvas.width !== w || canvas.height !== h) {
+                canvas.width = w;
+                canvas.height = h;
+            }
+        }
+
+        function projectSkyToScreen(objAz, objAlt, viewAz, viewAlt, w, h) {
+            var dAz = objAz - viewAz;
+            while (dAz > 180) dAz -= 360;
+            while (dAz < -180) dAz += 360;
+
+            var dAlt = objAlt - viewAlt;
+            var fovX = 68;
+            var fovY = fovX * (h / Math.max(1, w));
+
+            var sx = w * 0.5 + (dAz / (fovX * 0.5)) * (w * 0.5);
+            var sy = h * 0.5 - (dAlt / (fovY * 0.5)) * (h * 0.5);
+            var visible = Math.abs(dAz) < 105 && Math.abs(dAlt) < 95;
+            return { x: sx, y: sy, visible: visible, dAz: dAz, dAlt: dAlt };
+        }
+
+        function drawARFrame() {
+            var canvas = document.getElementById('arCanvas');
+            if (!canvas || state.activeTab !== 'ar') return;
+            sizeARCanvas();
+
+            var ctx = canvas.getContext('2d');
+            var w = canvas.width;
+            var h = canvas.height;
+            var dpr = Math.min(2, window.devicePixelRatio || 1);
+
+            ctx.clearRect(0, 0, w, h);
+            updateTimeHUDLabels();
+
+            var obs = getARObservationDate();
+            var azRounded = Math.round(state.arAz);
+            var altRounded = Math.round(state.arAlt);
+            var offRounded = Math.round(state.arCalibAzOffset);
+            document.getElementById('arAnglesChip').textContent =
+                'Az ' + azRounded + '° (' + azimuthToCompassID(azRounded) + ') | Elev ' + (altRounded >= 0 ? '+' : '') + altRounded + '° | Offset ' + offRounded + '°';
+            updateCalibModalValues();
+            if (!state.arCameraOn) {
+                AR_BG_STARS.forEach(function(st) {
+                    var p = projectSkyToScreen(st.az, st.alt, state.arAz, state.arAlt, w, h);
+                    if (p.visible) {
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, st.size * dpr, 0, Math.PI * 2);
+                        ctx.fillStyle = 'rgba(226, 232, 240,' + st.alpha + ')';
+                        ctx.fill();
+                    }
+                });
+            }
+
+            // 2. Garis Horison & 8 Arah Mata Angin
+            var horY = projectSkyToScreen(state.arAz, 0, state.arAz, state.arAlt, w, h).y;
+            if (horY > -50 && horY < h + 50) {
+                ctx.beginPath();
+                ctx.moveTo(0, horY);
+                ctx.lineTo(w, horY);
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+                ctx.lineWidth = 1.5 * dpr;
+                ctx.setLineDash([6 * dpr, 6 * dpr]);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+
+            var compassMarks = [
+                { az: 0, label: 'UTARA (U)' }, { az: 45, label: 'TIMUR LAUT' },
+                { az: 90, label: 'TIMUR (T)' }, { az: 135, label: 'TENGGARA' },
+                { az: 180, label: 'SELATAN (S)' }, { az: 225, label: 'BARAT DAYA' },
+                { az: 270, label: 'BARAT (B)' }, { az: 315, label: 'BARAT LAUT' }
+            ];
+            ctx.font = '700 ' + (11 * dpr) + 'px sans-serif';
+            ctx.textAlign = 'center';
+            compassMarks.forEach(function(cm) {
+                var cp = projectSkyToScreen(cm.az, 0, state.arAz, state.arAlt, w, h);
+                if (cp.visible) {
+                    ctx.fillStyle = cm.az === 0 ? '#FB7185' : '#38BDF8';
+                    ctx.fillText(cm.label, cp.x, cp.y - 8 * dpr);
+                }
+            });
+
+            var targetScreen = null;
+
+            // 3. Gambar 14 Rasi Bintang pada Posisi Astronomi Aktual
+            CONSTELLATIONS_DB.forEach(function(c) {
+                var isSelected = (state.arTarget === c.id);
+                var cHor = skyToHorizontal(c.ra, c.dec, obs, state.lat, state.lon);
+                var centerP = projectSkyToScreen(cHor.az, cHor.alt, state.arAz, state.arAlt, w, h);
+                if (isSelected) {
+                    targetScreen = {
+                        x: centerP.x,
+                        y: centerP.y,
+                        az: cHor.az,
+                        alt: cHor.alt,
+                        title: c.latin + ' (' + c.indo + ')',
+                        dAz: centerP.dAz,
+                        dAlt: centerP.dAlt
+                    };
+                }
+
+                if (!centerP.visible) return;
+
+                var starPts = c.stars.map(function(st) {
+                    var stAz = cHor.az + (st.x - 50) * 0.34;
+                    var stAlt = cHor.alt - (st.y - 50) * 0.34;
+                    return projectSkyToScreen(stAz, stAlt, state.arAz, state.arAlt, w, h);
+                });
+
+                ctx.strokeStyle = isSelected ? 'rgba(251, 191, 36, 0.92)' : 'rgba(56, 189, 248, 0.45)';
+                ctx.lineWidth = (isSelected ? 2.2 : 1.3) * dpr;
+                c.lines.forEach(function(pair) {
+                    var a = starPts[pair[0]];
+                    var b = starPts[pair[1]];
+                    if (a && b) {
+                        ctx.beginPath();
+                        ctx.moveTo(a.x, a.y);
+                        ctx.lineTo(b.x, b.y);
+                        ctx.stroke();
+                    }
+                });
+
+                starPts.forEach(function(pt, idx) {
+                    var stMag = c.stars[idx].mag;
+                    var rad = (stMag < 1.2 ? 4.0 : 2.8) * dpr;
+                    ctx.beginPath();
+                    ctx.arc(pt.x, pt.y, rad, 0, Math.PI * 2);
+                    ctx.fillStyle = isSelected ? '#FDE68A' : '#FFFFFF';
+                    ctx.fill();
+                });
+
+                ctx.font = '700 ' + ((isSelected ? 13 : 11) * dpr) + 'px sans-serif';
+                ctx.fillStyle = isSelected ? '#FDE68A' : 'rgba(226, 232, 240, 0.85)';
+                ctx.fillText(c.latin, centerP.x, centerP.y - 16 * dpr);
+            });
+
+            // 4. Gambar Bulan Aktual
+            var mEq = getMoonEquatorial(obs);
+            var mHor = skyToHorizontal(mEq.ra, mEq.dec, obs, state.lat, state.lon);
+            var moonP = projectSkyToScreen(mHor.az, mHor.alt, state.arAz, state.arAlt, w, h);
+
+            if (state.arTarget === 'moon') {
+                targetScreen = {
+                    x: moonP.x,
+                    y: moonP.y,
+                    az: mHor.az,
+                    alt: mHor.alt,
+                    title: 'Bulan (' + getMoonData(obs).name + ')',
+                    dAz: moonP.dAz,
+                    dAlt: moonP.dAlt
+                };
+            }
+
+            if (moonP.visible) {
+                var mr = 18 * dpr;
+                var glow = ctx.createRadialGradient(moonP.x, moonP.y, mr * 0.4, moonP.x, moonP.y, mr * 2.4);
+                glow.addColorStop(0, 'rgba(253, 230, 138, 0.65)');
+                glow.addColorStop(1, 'rgba(253, 230, 138, 0)');
+                ctx.fillStyle = glow;
+                ctx.beginPath();
+                ctx.arc(moonP.x, moonP.y, mr * 2.4, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.arc(moonP.x, moonP.y, mr, 0, Math.PI * 2);
+                ctx.fillStyle = '#FEF9C3';
+                ctx.fill();
+
+                ctx.font = '800 ' + (13 * dpr) + 'px sans-serif';
+                ctx.fillStyle = '#FDE68A';
+                ctx.fillText('BULAN', moonP.x, moonP.y + mr + 16 * dpr);
+            }
+
+            // 5. HUD Target & Panah Penunjuk Arah
+            if (targetScreen) {
+                var tAz = Math.round(targetScreen.az);
+                var tAlt = Math.round(targetScreen.alt);
+                document.getElementById('arTargetTitle').textContent = targetScreen.title;
+                document.getElementById('arTargetPosText').textContent =
+                    'Az ' + tAz + '° (' + azimuthToCompassID(tAz) + ') | Alt ' + (tAlt >= 0 ? '+' : '') + tAlt + '°';
+
+                var distPx = Math.hypot(targetScreen.x - w * 0.5, targetScreen.y - h * 0.5);
+                if (targetScreen.alt < 0) {
+                    document.getElementById('arTargetGuidance').textContent =
+                        'Objek sedang di bawah horison (' + tAlt + '°). Geser slider jam untuk melihat waktu terbitnya.';
+                } else if (distPx < 48 * dpr) {
+                    document.getElementById('arTargetGuidance').textContent =
+                        'Target tepat berada di tengah bidikan layar!';
+                } else {
+                    var arahKiriKanan = targetScreen.dAz > 0 ? 'ke kanan' : 'ke kiri';
+                    var arahAtasBawah = targetScreen.dAlt > 0 ? 'ke atas' : 'ke bawah';
+                    document.getElementById('arTargetGuidance').textContent =
+                        'Putar HP / geser layar ' + arahKiriKanan + ' dan ' + arahAtasBawah + ' mengikuti panah.';
+
+                    var ang = Math.atan2(targetScreen.y - h * 0.5, targetScreen.x - w * 0.5);
+                    var radRing = Math.min(w, h) * 0.3;
+                    var ax = w * 0.5 + Math.cos(ang) * radRing;
+                    var ay = h * 0.5 + Math.sin(ang) * radRing;
+
+                    ctx.save();
+                    ctx.translate(ax, ay);
+                    ctx.rotate(ang);
+                    ctx.beginPath();
+                    ctx.moveTo(15 * dpr, 0);
+                    ctx.lineTo(-10 * dpr, -9 * dpr);
+                    ctx.lineTo(-4 * dpr, 0);
+                    ctx.lineTo(-10 * dpr, 9 * dpr);
+                    ctx.closePath();
+                    ctx.fillStyle = '#FBBF24';
+                    ctx.fill();
+                    ctx.restore();
+                }
+            }
+        }
+
+        var arRafId = null;
+        function runARAnimationLoop() {
+            if (arRafId) cancelAnimationFrame(arRafId);
+            function tick() {
+                if (state.activeTab === 'ar') {
+                    drawARFrame();
+                    arRafId = requestAnimationFrame(tick);
+                }
+            }
+            tick();
+        }
+
+        /* ==========================================================================
+           8. ORIENTASI 3D SENSOR PERANGKAT (BEBAS GIMBAL LOCK) & GESER LAYAR 360
+           ========================================================================== */
+        function computeDeviceLookAngles(alphaDeg, betaDeg, gammaDeg) {
+            var deg2rad = Math.PI / 180;
+            var a = alphaDeg * deg2rad;
+            var b = betaDeg * deg2rad;
+            var g = gammaDeg * deg2rad;
+
+            var cA = Math.cos(a), sA = Math.sin(a);
+            var cB = Math.cos(b), sB = Math.sin(b);
+            var cG = Math.cos(g), sG = Math.sin(g);
+
+            // Vektor kamera belakang (0, 0, -1) dari matriks Euler Z-X'-Y''
+            // Tanda vx dan vy dibalik untuk koreksi horizontal tepat 180° (Utara=0°, Timur=90°, Selatan=180°, Barat=270°)
+            var vx = (cA * sG + sA * sB * cG);
+            var vy = (sA * sG - cA * sB * cG);
+            var vz = -(cB * cG);
+
+            var altRad = Math.asin(Math.max(-1, Math.min(1, vz)));
+            var altDeg = altRad * 180 / Math.PI;
+
+            var azDeg;
+            if (Math.abs(vz) > 0.985) {
+                // Saat HP hampir datar menghadap lurus ke atas/bawah, gunakan fallback kompas W3C
+                azDeg = wrap360(360 - alphaDeg);
+            } else {
+                // atan2(Timur, Utara): Utara = 0°, Timur = 90°, Selatan = 180°, Barat = 270°
+                azDeg = (Math.atan2(vx, vy) * 180 / Math.PI + 360) % 360;
+            }
+
+            return { az: azDeg, alt: altDeg };
+        }
+        function updateCalibModalValues() {
+            var rawEl = document.getElementById('calibRawVal');
+            var offEl = document.getElementById('calibOffsetVal');
+            var finEl = document.getElementById('calibFinalVal');
+            if (rawEl) {
+                var r = Math.round(wrap360(state.arRawAz));
+                rawEl.textContent = r + '° (' + azimuthToCompassID(r) + ')';
+            }
+            if (offEl) {
+                offEl.textContent = Math.round(wrap360(state.arCalibAzOffset)) + '°';
+            }
+            if (finEl) {
+                var f = Math.round(wrap360(state.arAz));
+                finEl.textContent = f + '° (' + azimuthToCompassID(f) + ')';
+            }
+        }
+
+        function openCalibModal() {
+            var ov = document.getElementById('calibOverlay');
+            if (ov) {
+                updateCalibModalValues();
+                ov.classList.add('open');
+            }
+        }
+
+        function closeCalibModal() {
+            var ov = document.getElementById('calibOverlay');
+            if (ov) ov.classList.remove('open');
+        }
+
+        function calibrateToDirection(targetDeg) {
+            var baseRaw = state.arSensorReceiving ? state.arRawAz : state.arAz;
+            var newOffset = wrap360(targetDeg - baseRaw);
+            saveCalibOffset(newOffset);
+            state.arAz = wrap360(targetDeg);
+            state.arManualOverride = false;
+            var followBtn = document.getElementById('btnFollowSensor');
+            if (followBtn) followBtn.style.display = 'none';
+            updateSensorDiagnostic('live', 'Terkalibrasi ke ' + targetDeg + '° (' + azimuthToCompassID(targetDeg) + ')');
+            drawARFrame();
+        }
+
+        function flipAR180() {
+            saveCalibOffset(state.arCalibAzOffset + 180);
+            state.arAz = wrap360(state.arAz + 180);
+            state.arManualOverride = false;
+            var followBtn = document.getElementById('btnFollowSensor');
+            if (followBtn) followBtn.style.display = 'none';
+            updateSensorDiagnostic('live', 'Arah dibalik 180° (Offset ' + Math.round(state.arCalibAzOffset) + '°)');
+            drawARFrame();
+        }
+
+        function resetARCalibration() {
+            saveCalibOffset(0);
+            if (state.arSensorReceiving) {
+                state.arAz = wrap360(state.arRawAz);
+            }
+            state.arManualOverride = false;
+            var followBtn = document.getElementById('btnFollowSensor');
+            if (followBtn) followBtn.style.display = 'none';
+            updateSensorDiagnostic('live', 'Kalibrasi direset (Offset 0°)');
+            drawARFrame();
+        }
+
+        function calibrateARCompass() {
+            openCalibModal();
+        }
+
+        function updateSensorDiagnostic(mode, text) {
+            var dot = document.getElementById('sensorStatusDot');
+            var lbl = document.getElementById('sensorStatusText');
+            if (lbl) lbl.textContent = text;
+            if (dot) {
+                dot.classList.remove('live', 'warn');
+                if (mode === 'live') dot.classList.add('live');
+                if (mode === 'warn') dot.classList.add('warn');
+            }
+        }
+
+        function handleDeviceOrientationEvent(ev) {
+            var isAbsEvent = (ev.type === 'deviceorientationabsolute') || (ev.absolute === true) || (typeof ev.webkitCompassHeading === 'number');
+            if (isAbsEvent) {
+                state.arSensorPriorityAbs = true;
+            } else if (state.arSensorPriorityAbs) {
+                return;
+            }
+
+            if (typeof ev.beta !== 'number' || typeof ev.gamma !== 'number') return;
+
+            var screenAngle = 0;
+            if (window.screen && window.screen.orientation && typeof window.screen.orientation.angle === 'number') {
+                screenAngle = window.screen.orientation.angle;
+            } else if (typeof window.orientation === 'number') {
+                screenAngle = window.orientation;
+            }
+
+            var azVal = null;
+            var altVal = null;
+
+            if (typeof ev.webkitCompassHeading === 'number' && !isNaN(ev.webkitCompassHeading)) {
+                var matAngles = computeDeviceLookAngles(ev.alpha || 0, ev.beta, ev.gamma);
+                azVal = (ev.webkitCompassHeading + screenAngle + 360) % 360;
+                altVal = matAngles.alt;
+            } else if (typeof ev.alpha === 'number' && !isNaN(ev.alpha)) {
+                var look = computeDeviceLookAngles(ev.alpha, ev.beta, ev.gamma);
+                azVal = look.az;
+                altVal = look.alt;
+            }
+
+            if (azVal === null || isNaN(azVal) || isNaN(altVal)) return;
+
+            state.arRawAz = azVal;
+            state.arRawAlt = altVal;
+            state.arLastSensorMs = Date.now();
+
+            if (!state.arSensorReceiving) {
+                state.arSensorReceiving = true;
+                state.arManualOverride = false;
+                var followBtn = document.getElementById('btnFollowSensor');
+                if (followBtn) followBtn.style.display = 'none';
+            }
+
+            updateSensorDiagnostic('live', isAbsEvent ? 'Sensor: Kompas Absolut Aktif' : 'Sensor: Giroskop Aktif');
+
+            if (!state.arManualOverride) {
+                var calibratedAz = (azVal + state.arCalibAzOffset + 360) % 360;
+                state.arAz = smoothAngleShortest(state.arAz, calibratedAz, 0.28);
+                state.arAlt = state.arAlt + (altVal - state.arAlt) * 0.28;
+            }
+        }
+
+        function bindDeviceOrientation() {
+            if (state.arSensorBound) return;
+            state.arSensorBound = true;
+            window.addEventListener('deviceorientationabsolute', handleDeviceOrientationEvent, true);
+            window.addEventListener('deviceorientation', handleDeviceOrientationEvent, true);
+        }
+
+        function calibrateARCompass() {
+            if (state.arSensorReceiving) {
+                state.arCalibAzOffset = (state.arAz - state.arRawAz + 360) % 360;
+                state.arManualOverride = false;
+                var followBtn = document.getElementById('btnFollowSensor');
+                if (followBtn) followBtn.style.display = 'none';
+                updateSensorDiagnostic('live', 'Sensor: Terkalibrasi (' + Math.round(state.arAz) + '° ' + azimuthToCompassID(state.arAz) + ')');
+            } else {
+                focusARTarget();
+                updateSensorDiagnostic('warn', 'Sensor belum aktif - Gunakan geser layar');
+            }
+            drawARFrame();
+        }
+
+        function resumeSensorTracking() {
+            state.arManualOverride = false;
+            var followBtn = document.getElementById('btnFollowSensor');
+            if (followBtn) followBtn.style.display = 'none';
+            drawARFrame();
+        }
+
+        function activateSensorAndCamera() {
+            var video = document.getElementById('arVideo');
+            var bg = document.getElementById('arSkyBg');
+            var btn = document.getElementById('btnCameraAR');
+
+            requestUserLocation();
+
+            try {
+                if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+                    DeviceOrientationEvent.requestPermission().then(function(res) {
+                        if (res === 'granted') {
+                            bindDeviceOrientation();
+                            updateSensorDiagnostic('live', 'Sensor: Diizinkan - Gerakkan HP');
+                        } else {
+                            updateSensorDiagnostic('warn', 'Sensor: Ditolak - Geser layar aktif');
+                        }
+                    }).catch(function() {
+                        bindDeviceOrientation();
+                    });
+                } else {
+                    bindDeviceOrientation();
+                    if (!state.arSensorReceiving) {
+                        updateSensorDiagnostic('live', 'Sensor: Aktif - Putar HP Anda');
+                    }
+                }
+            } catch (e) {
+                updateSensorDiagnostic('warn', 'Sensor dibatasi - Geser layar aktif');
+            }
+
+            if (state.arCameraOn) {
+                if (video.srcObject) {
+                    video.srcObject.getTracks().forEach(function(t) { t.stop(); });
+                    video.srcObject = null;
+                }
+                video.style.display = 'none';
+                bg.style.display = 'block';
+                state.arCameraOn = false;
+                btn.classList.remove('active');
+                btn.textContent = 'Aktifkan Sensor & Kamera';
+                return;
+            }
+
+            if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: { ideal: 'environment' } },
+                    audio: false
+                }).then(function(stream) {
+                    video.srcObject = stream;
+                    video.style.display = 'block';
+                    bg.style.display = 'none';
+                    state.arCameraOn = true;
+                    btn.classList.add('active');
+                    btn.textContent = 'Matikan Kamera';
+                }).catch(function() {
+                    updateSensorDiagnostic('warn', 'Kamera tidak tersedia - Mode Langit Aktif');
+                });
+            }
+        }
+
+        /* ==========================================================================
+           9. NAVIGASI TAB, TANGGAL & GESTUR SENTUH
+           ========================================================================== */
+        function switchMainTab(tabId) {
+            state.activeTab = tabId;
+            ['moon', 'constellations', 'ar'].forEach(function(id) {
+                var panel = document.getElementById('panel-' + id);
+                var nav = document.getElementById('nav-' + id);
+                if (panel) panel.classList.toggle('active', id === tabId);
+                if (nav) nav.classList.toggle('active', id === tabId);
+            });
+
+            if (tabId === 'ar') {
+                sizeARCanvas();
+                drawARFrame();
+                runARAnimationLoop();
+            } else if (arRafId) {
+                cancelAnimationFrame(arRafId);
+                arRafId = null;
+            }
+        }
+
+        function refreshAllViews() {
+            renderMoonTab();
+            renderConstellationsTab();
+            if (state.activeTab === 'ar') {
+                drawARFrame();
+            }
+        }
+
+        function pickDate(dateObj) {
+            state.selectedDate = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+            state.calMonthDate = new Date(dateObj.getFullYear(), dateObj.getMonth(), 1);
+            refreshAllViews();
+        }
+
+        function shiftDate(deltaDays) {
+            var next = new Date(
+                state.selectedDate.getFullYear(),
+                state.selectedDate.getMonth(),
+                state.selectedDate.getDate() + deltaDays
+            );
+            pickDate(next);
+        }
+
+        function goToToday() {
+            pickDate(new Date());
+            if (state.activeTab === 'ar') {
+                setLiveTimeMode();
+            }
+        }
+
+        function shiftCalendarMonth(deltaMonths) {
+            state.calMonthDate = new Date(
+                state.calMonthDate.getFullYear(),
+                state.calMonthDate.getMonth() + deltaMonths,
+                1
+            );
+            renderMonthlyCalendar();
+        }
+
+        function setupTouchAndMouseControls() {
+            // Swipe kiri/kanan pada bulan di Tab 1
+            var moonZone = document.getElementById('moonSwipeZone');
+            if (moonZone) {
+                var sx = 0, sy = 0;
+                moonZone.addEventListener('touchstart', function(e) {
+                    if (e.touches.length === 1) {
+                        sx = e.touches[0].clientX;
+                        sy = e.touches[0].clientY;
+                    }
+                }, { passive: true });
+                moonZone.addEventListener('touchend', function(e) {
+                    if (e.changedTouches.length === 1) {
+                        var dx = e.changedTouches[0].clientX - sx;
+                        var dy = e.changedTouches[0].clientY - sy;
+                        if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+                            shiftDate(dx < 0 ? 1 : -1);
+                        }
+                    }
+                }, { passive: true });
+            }
+
+            // Geser jari / mouse 360 derajat pada Kanvas AR Langit
+            var arCanvas = document.getElementById('arCanvas');
+            if (arCanvas) {
+                var dragging = false;
+                var prevX = 0, prevY = 0;
+
+                function startDrag(cx, cy) {
+                    dragging = true;
+                    prevX = cx;
+                    prevY = cy;
+                }
+                function moveDrag(cx, cy) {
+                    if (!dragging) return;
+                    var dx = cx - prevX;
+                    var dy = cy - prevY;
+                    prevX = cx;
+                    prevY = cy;
+
+                    if (state.arSensorReceiving && !state.arManualOverride && (Math.abs(dx) > 2 || Math.abs(dy) > 2)) {
+                        state.arManualOverride = true;
+                        var followBtn = document.getElementById('btnFollowSensor');
+                        if (followBtn) followBtn.style.display = 'inline-block';
+                    }
+
+                    state.arAz = (state.arAz - dx * 0.30 + 360) % 360;
+                    state.arAlt = Math.max(-65, Math.min(89, state.arAlt + dy * 0.28));
+                    drawARFrame();
+                }
+                function endDrag() {
+                    dragging = false;
+                }
+
+                arCanvas.addEventListener('touchstart', function(e) {
+                    if (e.touches.length === 1) startDrag(e.touches[0].clientX, e.touches[0].clientY);
+                }, { passive: true });
+
+                arCanvas.addEventListener('touchmove', function(e) {
+                    if (e.touches.length === 1) moveDrag(e.touches[0].clientX, e.touches[0].clientY);
+                }, { passive: true });
+
+                arCanvas.addEventListener('touchend', endDrag, { passive: true });
+
+                arCanvas.addEventListener('mousedown', function(e) { startDrag(e.clientX, e.clientY); });
+                window.addEventListener('mousemove', function(e) { moveDrag(e.clientX, e.clientY); });
+                window.addEventListener('mouseup', endDrag);
+            }
+        }
+
+        function requestUserLocation() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(function(pos) {
+                    state.lat = pos.coords.latitude;
+                    state.lon = pos.coords.longitude;
+                    state.gpsActive = true;
+                    var locEl = document.getElementById('locationLabel');
+                    if (locEl) {
+                        locEl.textContent = 'Lokasi GPS (' + state.lat.toFixed(2) + ', ' + state.lon.toFixed(2) + ')';
+                    }
+                    refreshAllViews();
+                }, function() {}, { timeout: 6000 });
+            }
+        }
+
+        function drawBackgroundStars() {
+            var c = document.getElementById('bgStarsCanvas');
+            if (!c) return;
+            var dpr = Math.min(2, window.devicePixelRatio || 1);
+            c.width = window.innerWidth * dpr;
+            c.height = window.innerHeight * dpr;
+            var ctx = c.getContext('2d');
+            ctx.clearRect(0, 0, c.width, c.height);
+            for (var i = 0; i < 80; i++) {
+                var x = ((i * 97.3) % 100) / 100 * c.width;
+                var y = ((i * 53.1) % 100) / 100 * c.height;
+                var r = (i % 3 === 0 ? 1.4 : 0.9) * dpr;
+                ctx.beginPath();
+                ctx.arc(x, y, r, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(248, 250, 252, 0.28)';
+                ctx.fill();
+            }
+        }
+
+        /* ==========================================================================
+           10. INISIALISASI APLIKASI
+           ========================================================================== */
+        (function initApp() {
+            drawBackgroundStars();
+            initARDropdown();
+            setupTouchAndMouseControls();
+            bindDeviceOrientation();
+
+            var dateInp = document.getElementById('dateInput');
+            if (dateInp) {
+                dateInp.addEventListener('change', function(e) {
+                    if (e.target.value) {
+                        var parts = e.target.value.split('-');
+                        pickDate(new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10)));
+                    }
+                });
+            }
+
+            refreshAllViews();
+            requestUserLocation();
+
+            window.addEventListener('resize', function() {
+                drawBackgroundStars();
+                if (state.activeTab === 'ar') {
+                    sizeARCanvas();
+                    drawARFrame();
+                }
+            });
+        })();
+    </script>
+</body>
+</html>
